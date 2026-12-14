@@ -613,7 +613,9 @@ async function go(path, body) {
     notice(r.notice || (r.fell_back?.length ? `Fell back: ${r.fell_back.join(", ")}` : ""));
     $("#runel").textContent = `${(r.elapsed_ms / 1000).toFixed(1)} s`;
     runStrip("done", r.mode);
-    say("jack", esc(r.blueprint.agent_said || r.blueprint.reply));
+    // Claude's own reply, read back from the Salesforce record. The agent's chat text is not shown:
+    // its planner sometimes refuses to relay the action output even when the design succeeded.
+    say("jack", esc(r.blueprint.reply || "Here is your blueprint."));
     face("happy"); setTimeout(() => face("smile"), 1600);
     status("Blueprint ready. Ask for any change.");
   } catch (e) {
