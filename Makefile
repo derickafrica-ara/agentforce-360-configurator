@@ -1,4 +1,4 @@
-.PHONY: setup run run-offline test check resource org-deploy org-agent-user org-agent org-check org-test heroku heroku-deploy heroku-off heroku-on heroku-logs
+.PHONY: setup run run-offline test check resource org-deploy org-agent-user org-agent org-check org-test eca-check heroku heroku-deploy heroku-off heroku-on heroku-logs
 
 PY ?= python3
 ORG ?= trustgate
@@ -28,6 +28,7 @@ check: test       ## everything CI runs (Python side)
 	$(BIN)/python scripts/build_resource.py --check
 	$(BIN)/python scripts/check_apex_reserved.py
 	bash -n scripts/org_agent_user.sh scripts/heroku_setup.sh
+	$(BIN)/python -m py_compile scripts/eca_check.py
 
 org-deploy:       ## deploy the object, Apex, static resource and permission set to $(ORG)
 	sf project deploy start --target-org $(ORG) --wait 20 \
@@ -54,6 +55,9 @@ org-check:        ## one live Claude design from Apex through Jack's Named Crede
 
 org-test:         ## Apex tests in the org
 	sf apex run test --target-org $(ORG) --class-names BlueprintServiceTest --result-format human --code-coverage --wait 10
+
+eca-check: setup  ## prove the External Client App login (token, Apex REST, Agent API) before Heroku
+	ORG=$(ORG) $(BIN)/python scripts/eca_check.py
 
 heroku:           ## create or reuse the Heroku app, set config vars (asks for the ECA key and secret), deploy
 	APP=$(APP) ORG=$(ORG) bash scripts/heroku_setup.sh
