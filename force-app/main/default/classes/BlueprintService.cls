@@ -27,6 +27,7 @@ public with sharing class BlueprintService {
         public String error;
         public Integer version;
         public String reply;       // what the agent says in chat
+        public String answers;     // interview answers as JSON (read back for share links)
     }
 
     @TestVisible private static Map<String, Object> cached;
@@ -181,7 +182,7 @@ public with sharing class BlueprintService {
 
     public static Result fetch(String key) {
         List<Architecture_Blueprint__c> found = [
-            SELECT Key__c, Blueprint__c, Mode__c, Error__c, Version__c
+            SELECT Key__c, Blueprint__c, Mode__c, Error__c, Version__c, Answers__c
             FROM Architecture_Blueprint__c WHERE Key__c = :key LIMIT 1
         ];
         if (found.isEmpty()) { return null; }
@@ -191,6 +192,7 @@ public with sharing class BlueprintService {
         res.error = found[0].Error__c;
         res.version = found[0].Version__c == null ? 0 : found[0].Version__c.intValue();
         res.blueprint = res.mode == 'CLAUDE' ? found[0].Blueprint__c : null;
+        res.answers = found[0].Answers__c;
         return res;
     }
 
