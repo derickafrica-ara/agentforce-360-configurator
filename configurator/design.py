@@ -20,6 +20,7 @@ import re
 from . import catalog, rules
 
 NOTE_LIMIT = 400
+KEY_SHAPE = re.compile(r"[A-Za-z0-9-]{8,40}")
 
 
 def tidy(text: str | None, limit: int = NOTE_LIMIT) -> str:

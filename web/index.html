@@ -547,7 +547,7 @@ function runStrip(state, m) {
     runStrip.t = setInterval(() => {
       live.forEach((s, n) => { s.classList.toggle("done", n < i); s.classList.toggle("on", n === i); });
       if (i < live.length - 1) i++;
-    }, 1100);
+    }, 4500);
   } else {
     clearInterval(runStrip.t);
     steps.forEach((s, n) => { if (!skip.includes(n)) { s.classList.add("done"); s.classList.remove("on"); } });
@@ -555,14 +555,29 @@ function runStrip(state, m) {
 }
 
 /* ---------- design and change ---------- */
-function thinking() {
-  const row = say("jack", `<div class="think">
-    <div class="step on"><i></i>Sending your answers to the Agentforce agent</div>
-    <div class="step"><i></i>Topic: Blueprint Designer, action: Design with Claude</div>
-    <div class="step"><i></i>Claude chooses parts from the catalog and plans the phases</div>
-    <div class="step"><i></i>Saving the blueprint in Salesforce and drawing it</div></div>`);
-  const steps = row.querySelectorAll(".step"); let i = 0;
-  const t = setInterval(() => { if (i < steps.length - 1) { steps[i].className = "step done"; steps[++i].className = "step on"; } }, 4500);
+const WAIT = [
+  ["jack", "Sending your answers to the Blueprint_Studio agent"],
+  ["jack", "Agentforce picks the topic Blueprint Designer and runs Design with Claude"],
+  ["dot", "Reading your data platform and identity answers"],
+  ["link", "Wiring your channels and systems of record"],
+  ["warden", "Adding trust controls for the rules you named"],
+  ["orbit", "Claude chooses parts from the catalog, inside a strict schema"],
+  ["jack", "Planning the phases and the riskiest assumption to test first"],
+  ["jack", "Saving the blueprint in Salesforce, then checking it against the catalog"],
+];
+function thinking(isChange) {
+  const steps = isChange ? [["jack", "Sending your change to the Blueprint_Studio agent"], ...WAIT.slice(5)] : WAIT;
+  const row = say("jack", `<div class="think">${steps.map(([c, t], i) =>
+    `<div class="step${i ? "" : " on"}"><i></i><span>${c === "jack" ? "" : `<b>${CREW[c].name}:</b> `}${t}</span></div>`).join("")}
+    <div class="clock" style="font-size:12px;color:var(--mute);margin-top:2px">0 s · a design usually takes about 30 s</div></div>`);
+  const els = row.querySelectorAll(".step"), clock = row.querySelector(".clock"), t0 = Date.now(); let i = 0;
+  const per = isChange ? 6000 : 4000;
+  const t = setInterval(() => {
+    const s = Math.round((Date.now() - t0) / 1000);
+    clock.textContent = `${s} s · ${isChange ? "a change" : "a design"} usually takes about 30 s`;
+    const want = Math.min(els.length - 1, Math.floor((Date.now() - t0) / per));
+    while (i < want) { els[i].className = "step done"; els[++i].className = "step on"; scroll(); }
+  }, 500);
   return () => { clearInterval(t); row.remove(); };
 }
 async function designIt() {
@@ -582,7 +597,7 @@ async function go(path, body) {
   document.body.classList.add("designing");
   status("Designing with Claude…", true); face("think");
   $("#diagram").classList.add("scanning"); runStrip("busy", mode);
-  const done = thinking(); const t0 = Date.now();
+  const done = thinking(path === "/api/change");
   try {
     const r = await api(path, body);
     done(); key = r.key; history.replaceState(null, "", `/b/${key}`);

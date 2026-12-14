@@ -92,3 +92,20 @@ def test_agent_that_skips_the_action_falls_back(monkeypatch):
     monkeypatch.setattr(appmod, "client", lambda k: FakeAgent() if k == "org" else FakeApex())
     r = c.post("/api/design", json={"answers": SP}).json()
     assert r["mode"] == "offline" and r["fell_back"] == ["org: RuntimeError"]
+
+
+def test_share_link_survives_a_restart(monkeypatch):
+    """Not in memory: read it back from Salesforce by key."""
+    import json
+    bp = {"headline": "Saved in Salesforce", "components": [{"id": "data_360", "why": "w", "tag": "Fact", "phase": 1}]}
+
+    class FakeApex:
+        def fetch(self, key):
+            return {"key": key, "mode": "CLAUDE", "version": 2, "blueprint": json.dumps(bp),
+                    "answers": json.dumps({"outcome": ["pipeline"], "evil": 1})}
+
+    monkeypatch.setattr(appmod, "available", lambda: {"org": False, "cli": False, "apex": True, "direct": False, "offline": True})
+    monkeypatch.setattr(appmod, "client", lambda k: FakeApex())
+    r = c.get("/api/blueprint/abcd-1234-efgh").json()
+    assert r["blueprint"]["headline"] == "Saved in Salesforce" and r["answers"] == {"outcome": ["pipeline"]}
+    assert c.get("/api/blueprint/bad!key").status_code == 404

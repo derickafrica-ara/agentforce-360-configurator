@@ -78,7 +78,9 @@ private class BlueprintServiceTest {
         Architecture_Blueprint__c rec = [SELECT Blueprint__c, Changes__c, Mode__c FROM Architecture_Blueprint__c WHERE Key__c = :KEY];
         System.assert(rec.Blueprint__c.contains('Agentforce Sales'));
         System.assertEquals('We cannot use Snowflake', rec.Changes__c);
-        System.assertEquals('CLAUDE', BlueprintService.fetch(KEY).mode);
+        BlueprintService.Result saved = BlueprintService.fetch(KEY);
+        System.assertEquals('CLAUDE', saved.mode);
+        System.assert(saved.answers.contains('pipeline'), 'answers come back for share links');
     }
 
     @IsTest

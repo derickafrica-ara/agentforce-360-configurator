@@ -206,7 +206,7 @@ def design_ep(req: DesignReq, request: Request):
 
 @app.post("/api/change")
 def change_ep(req: ChangeReq, request: Request):
-    s = _saved.get(req.key)
+    s = _saved.get(req.key) or from_org(req.key)
     if not s:
         raise HTTPException(404, "That blueprint has expired. Start a new one.")
     text = design.tidy(req.change)
@@ -222,9 +222,26 @@ def change_ep(req: ChangeReq, request: Request):
     return {"key": req.key, "notice": notice, **out}
 
 
+def from_org(key: str) -> dict | None:
+    """A share link after a restart: read the blueprint back from Salesforce by key."""
+    if not available()["apex"] or not design.KEY_SHAPE.fullmatch(key):
+        return None
+    try:
+        rec = client("apex").fetch(key)
+        answers = design.clean_answers(json.loads(rec.get("answers") or "{}"))
+        bp = bpmod.finish(from_record(rec), answers)
+    except Exception as e:  # noqa: BLE001 - a missing link is just a 404
+        log.warning("share link %s not found in org: %s", key, e)
+        return None
+    s = {"key": key, "answers": answers, "notes": "", "version": int(rec.get("version") or 1),
+         "changes": 0, "blueprint": bp}
+    save(key, s)
+    return s
+
+
 @app.get("/api/blueprint/{key}")
 def get_bp(key: str):
-    s = _saved.get(key)
+    s = _saved.get(key) or from_org(key)
     if not s:
         raise HTTPException(404, "That blueprint has expired. Start a new one.")
     return {"key": key, "answers": s["answers"], "blueprint": s["blueprint"], "mode": "saved"}
