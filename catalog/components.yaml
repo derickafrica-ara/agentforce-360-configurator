@@ -1,0 +1,223 @@
+# The parts Jack's crew can put on a blueprint. Claude may only choose from these ids; the
+# server drops anything else. Each part says what it does in plain words, which crew member
+# owns it, and where the claim comes from. Tag rules (same as the panel plan):
+#   Fact        = a public source says so (source is a URL)
+#   Assumption  = a design choice to verify with the customer
+#   Synthetic   = made up for the demo
+# Keep claims at the "what it is for" level. Don't promise features a source doesn't show.
+
+layers:
+  - {key: channels, title: "Where customers meet you", crew: link}
+  - {key: agents, title: "Agents and models", crew: orbit}
+  - {key: trust, title: "Trust", crew: warden}
+  - {key: data, title: "Data and identity", crew: dot}
+  - {key: systems, title: "Integration and systems of record", crew: link}
+
+components:
+  # ---------- channels ----------
+  - id: web_sdr
+    name: Website SDR agent (Qualified Piper)
+    layer: channels
+    does: Greets website visitors, qualifies them and books meetings for sellers.
+    claim: Salesforce completed its acquisition of Qualified, maker of the Piper AI SDR agent, on April 1, 2026.
+    tag: Fact
+    source: https://www.qualified.com/
+  - id: messaging
+    name: Agentforce in web and mobile chat
+    layer: channels
+    does: Puts the same agent in chat on the website, the mobile app and messaging apps.
+    tag: Assumption
+  - id: voice
+    name: Agentforce Voice
+    layer: channels
+    does: Lets callers talk to the agent by phone, with a hand-off to a person.
+    tag: Assumption
+  - id: email
+    name: Email follow-up by the agent
+    layer: channels
+    does: The agent drafts or sends follow-ups, with a person approving the first ones.
+    tag: Assumption
+  - id: portal
+    name: Experience Cloud portal
+    layer: channels
+    does: A signed-in customer or partner site, so the agent knows who it's talking to.
+    tag: Assumption
+  - id: slack
+    name: Slack
+    layer: channels
+    does: Where employees work with agents, approve hand-offs and swarm on deals or cases.
+    tag: Fact
+    source: https://slack.com/
+  - id: tableau_next
+    name: Tableau Next
+    layer: channels
+    does: Dashboards and metrics on the unified data, for leaders and for the agents' own results.
+    tag: Fact
+    source: https://www.tableau.com/
+
+  # ---------- agents and models ----------
+  - id: agentforce_sales
+    name: Agentforce Sales agents
+    layer: agents
+    does: SDR and sales-coach style agents that work leads and prep sellers.
+    claim: Salesforce reports its own SDR agent is on track for about $60M in pipeline from 1,500 opportunities.
+    tag: Fact
+    source: https://salesforce.com/customer-stories/agentforce-for-sales
+  - id: agentforce_service
+    name: Agentforce Service agents
+    layer: agents
+    does: Answers customer questions and resolves cases, escalating to people when needed.
+    tag: Fact
+    source: https://www.salesforce.com/agentforce/
+  - id: agentforce_marketing
+    name: Agentforce Marketing agents
+    layer: agents
+    does: Builds segments and campaigns from unified profiles, and personalizes outreach.
+    tag: Assumption
+  - id: agentforce_commerce
+    name: Agentforce Commerce agents
+    layer: agents
+    does: Shopping and merchant agents for product discovery, orders and returns.
+    tag: Assumption
+  - id: agent_builder
+    name: Agentforce Builder (topics, actions, Agent Script)
+    layer: agents
+    does: Where each agent's topics, actions and rules are defined and versioned.
+    tag: Fact
+    source: https://www.salesforce.com/agentforce/
+  - id: model_claude
+    name: Claude in the Salesforce trust boundary
+    layer: agents
+    does: Claude as the default reasoning model. Salesforce-managed Claude models run on Amazon Bedrock.
+    claim: Salesforce and Anthropic announced Claudeforce on August 26, 2026.
+    tag: Fact
+    source: https://www.salesforce.com/news/press-releases/2026/08/26/salesforce-and-anthropic-announce-claudeforce/
+  - id: model_open
+    name: Open model layer (bring your own model)
+    layer: agents
+    does: A challenger model such as GPT, or the customer's own, behind the same controls.
+    tag: Fact
+    source: https://developer.salesforce.com/docs/ai/agentforce/guide/supported-models.html
+  - id: testing
+    name: Agent testing and observability
+    layer: agents
+    does: Test suites for each topic before go-live, and tracing of what agents did after.
+    tag: Assumption
+
+  # ---------- trust ----------
+  - id: trust_layer
+    name: Einstein Trust Layer
+    layer: trust
+    does: Masking, zero data retention with model providers, toxicity checks and an audit trail on every prompt.
+    tag: Fact
+    source: https://www.salesforce.com/agentforce/
+  - id: info_barrier
+    name: Information barrier in data
+    layer: trust
+    does: Keeps one business unit's data away from another's agents. Enforced in data, not in the prompt.
+    tag: Assumption
+  - id: consent
+    name: Consent and data residency controls
+    layer: trust
+    does: Respects consent and keeps regulated data in the required region.
+    tag: Assumption
+  - id: human_loop
+    name: Human in the loop
+    layer: trust
+    does: People approve high-risk actions and take over when the agent isn't sure.
+    tag: Assumption
+
+  # ---------- data and identity ----------
+  - id: data_360
+    name: Data 360
+    layer: data
+    does: Brings customer data from every system together and keeps it fresh for agents.
+    claim: Data 360 ingested 177 trillion records in Salesforce's Q3 FY27, up 461% year over year.
+    tag: Fact
+    source: https://www.salesforce.com/news/press-releases/2026/12/02/fy27-q3-earnings/
+  - id: identity_resolution
+    name: Identity resolution (unified profiles)
+    layer: data
+    does: Matches the same person or company across systems into one profile.
+    tag: Fact
+    source: https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html
+  - id: data_cloud_one
+    name: Data Cloud One (one home org, companion orgs)
+    layer: data
+    does: One Data 360 home org shares unified data with several Salesforce orgs.
+    tag: Fact
+    source: https://architect.salesforce.com/decision-guides/data-360-provisioning
+  - id: zero_copy
+    name: Zero Copy federation
+    layer: data
+    does: Uses data where it lives in the warehouse or lakehouse, without copying it.
+    claim: 146 trillion records came through Zero Copy in Q3 FY27, up 873% year over year.
+    tag: Fact
+    source: https://www.salesforce.com/news/press-releases/2026/12/02/fy27-q3-earnings/
+  - id: informatica_mdm
+    name: Informatica MDM
+    layer: data
+    does: Golden records and company hierarchies that decide who is who before agents act.
+    claim: Salesforce completed its acquisition of Informatica on November 18, 2025.
+    tag: Fact
+    source: https://www.informatica.com/
+  - id: knowledge
+    name: Knowledge and unstructured content
+    layer: data
+    does: Product docs, policies and past answers indexed so agents can ground replies.
+    tag: Assumption
+
+  # ---------- integration and systems ----------
+  - id: crm_single
+    name: Salesforce CRM (one org)
+    layer: systems
+    does: Leads, accounts, opportunities and cases in one org.
+    tag: Assumption
+  - id: crm_multi
+    name: Salesforce CRM (several orgs)
+    layer: systems
+    does: Each business unit keeps its own org; Data 360 links them.
+    tag: Assumption
+  - id: mulesoft
+    name: MuleSoft (APIs and MCP)
+    layer: systems
+    does: Turns ERP, billing and homegrown systems into reusable APIs and MCP tools that agents can call.
+    tag: Fact
+    source: https://www.mulesoft.com/
+  - id: heroku
+    name: Heroku
+    layer: systems
+    does: Hosts custom apps and services the agents call, inside Salesforce's family.
+    tag: Fact
+    source: https://www.heroku.com/
+  - id: erp
+    name: ERP and billing (for example SAP)
+    layer: systems
+    does: Orders, contracts, invoices and renewal dates.
+    tag: Assumption
+  - id: warehouse
+    name: Your data platform
+    layer: systems
+    does: The warehouse or lakehouse you already run. Named from your answers.
+    tag: Assumption
+
+# Arrows the diagram draws when both ends are on the blueprint.
+flows:
+  - [web_sdr, agentforce_sales]
+  - [messaging, agentforce_service]
+  - [voice, agentforce_service]
+  - [portal, agentforce_service]
+  - [email, agentforce_marketing]
+  - [agentforce_sales, trust_layer]
+  - [agentforce_service, trust_layer]
+  - [agentforce_marketing, trust_layer]
+  - [agentforce_commerce, trust_layer]
+  - [trust_layer, model_claude]
+  - [trust_layer, data_360]
+  - [informatica_mdm, identity_resolution]
+  - [identity_resolution, data_360]
+  - [zero_copy, warehouse]
+  - [data_360, zero_copy]
+  - [mulesoft, erp]
+  - [agentforce_sales, slack]
+  - [data_360, tableau_next]

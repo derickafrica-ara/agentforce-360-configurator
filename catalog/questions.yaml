@@ -1,0 +1,125 @@
+# The standard interview. Each crew member asks about their own area, and the blueprint
+# redraws after every answer. Option keys are what the rules engine and Claude read.
+# kind: one = pick one, many = pick any (max is the limit).
+
+questions:
+  - key: outcome
+    crew: jack
+    kind: many
+    max: 2
+    ask: "Let's start with the why. Which outcome matters most in the first year?"
+    hint: Pick up to two.
+    options:
+      - {key: pipeline, label: More pipeline from inbound demand}
+      - {key: service_cost, label: Lower cost to serve customers}
+      - {key: retention, label: Retention and cross-sell}
+      - {key: commerce, label: Faster online buying}
+
+  - key: industry
+    crew: jack
+    kind: one
+    ask: "What industry are you in?"
+    options:
+      - {key: financial_services, label: Financial services}
+      - {key: telco_media, label: Telco and media}
+      - {key: retail, label: Retail and consumer goods}
+      - {key: manufacturing, label: Manufacturing}
+      - {key: healthcare, label: Healthcare and life sciences}
+      - {key: public_sector, label: Public sector}
+      - {key: other, label: Something else}
+
+  - key: channels
+    crew: link
+    kind: many
+    max: 6
+    ask: "I'm Link, I connect things. Where do your customers reach you today?"
+    hint: Pick all that apply.
+    options:
+      - {key: website, label: Website}
+      - {key: chat, label: Chat and messaging}
+      - {key: phone, label: Phone}
+      - {key: email, label: Email}
+      - {key: portal, label: Customer or partner portal}
+
+  - key: systems
+    crew: link
+    kind: many
+    max: 6
+    ask: "Which systems hold customer data today?"
+    hint: Pick all that apply.
+    options:
+      - {key: sf_one, label: "Salesforce, one org"}
+      - {key: sf_many, label: "Salesforce, several orgs"}
+      - {key: erp, label: ERP or billing (for example SAP)}
+      - {key: homegrown, label: Homegrown apps}
+      - {key: other_crm, label: Another CRM}
+
+  - key: platform
+    crew: dot
+    kind: one
+    ask: "I'm Dot, I look after data. Where does your analytics data live?"
+    options:
+      - {key: snowflake, label: Snowflake}
+      - {key: databricks, label: Databricks}
+      - {key: bigquery, label: Google BigQuery}
+      - {key: redshift, label: Amazon Redshift}
+      - {key: none, label: No central platform yet}
+
+  - key: identity
+    crew: dot
+    kind: one
+    ask: "How well do you know who's who? If the same buyer shows up in two systems, do you know it's them?"
+    options:
+      - {key: clean, label: "Yes, we have one customer ID"}
+      - {key: some_dupes, label: "Mostly, with some duplicates"}
+      - {key: messy, label: "No, lots of duplicates and no master"}
+      - {key: has_mdm, label: "We run an MDM tool already"}
+
+  - key: trust
+    crew: warden
+    kind: many
+    max: 5
+    ask: "I'm Warden, I guard trust. Which rules must the agents never break?"
+    hint: Pick all that apply.
+    options:
+      - {key: regulated, label: We're a regulated industry}
+      - {key: barriers, label: Information barriers between business units}
+      - {key: residency, label: Data must stay in a region}
+      - {key: pii, label: Personal data must not leave our trust boundary}
+      - {key: none, label: Nothing beyond the usual}
+
+  - key: models
+    crew: orbit
+    kind: one
+    ask: "I'm Orbit, I keep the models in line. Which AI models are you allowed to use?"
+    options:
+      - {key: claude, label: Claude}
+      - {key: claude_gpt, label: Claude with GPT as a challenger}
+      - {key: byom, label: Our own models too}
+      - {key: undecided, label: Not decided yet}
+
+  - key: timeline
+    crew: jack
+    kind: one
+    ask: "Last one. How fast do you want to move?"
+    options:
+      - {key: pilot, label: A pilot in 90 days}
+      - {key: phase1, label: Phase 1 live in 6 months}
+      - {key: program, label: A 12-month program}
+
+# Pre-filled answers for "Try the S&P Global example". Public facts plus Synthetic details;
+# it matches the panel scenario (4 division orgs, Ratings firewall, Snowflake to confirm).
+examples:
+  sp_global:
+    label: S&P Global example
+    answers:
+      outcome: [pipeline, retention]
+      industry: financial_services
+      channels: [website, chat, email]
+      systems: [sf_many, erp]
+      platform: snowflake
+      identity: some_dupes
+      trust: [regulated, barriers, pii]
+      models: claude_gpt
+      timeline: phase1
+    note: "Four division websites, each with its own org and Piper agent. Ratings must stay firewalled. Mobility left out (spun off July 2026)."

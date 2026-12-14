@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentforce 360 Blueprint Studio · built on Agentforce + Claude</title>
+<meta name="description" content="Jack's crew interviews you and designs a suggested Agentforce 360 architecture. A demo built on Agentforce and Claude.">
+<style>
+  /* Salesforce Lightning look, same tokens as Jack for Architecture. */
+  :root {
+    --brand: #0176D3; --brand-dark: #014486; --navy: #032D60; --cloud: #1B96FF; --sky: #EEF4FF; --sky-2: #D8E6FE;
+    --bg: #F3F6FB; --card: #FFFFFF; --line: #E5E5E5; --line-2: #C9C9C9; --text: #181818; --text-2: #444444; --mute: #747474;
+    --ok: #2E844A; --ok-bg: #EBF7E6; --warn: #DD7A01; --warn-hi: #FE9339; --warn-bg: #FEF1E2; --err: #BA0517; --err-bg: #FEECEB;
+    --p1: #0176D3; --p2: #7F8DE1; --p3: #A0A8B8;
+    --radius: 16px; --shadow: 0 2px 4px rgba(3,45,96,.06), 0 8px 24px rgba(3,45,96,.08);
+    --font: "Salesforce Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); overflow: hidden; }
+  button, textarea { font-family: inherit; }
+
+  .gh { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 20px;
+        background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); box-shadow: 0 2px 6px rgba(3,45,96,.05); }
+  .waffle { display: grid; grid-template-columns: repeat(3, 5px); gap: 3px; padding: 8px; }
+  .waffle i { width: 5px; height: 5px; border-radius: 50%; background: var(--brand); }
+  .app { font-weight: 800; font-size: 17px; color: var(--navy); letter-spacing: -.01em; white-space: nowrap; }
+  .app span { color: var(--brand); }
+  .gh .sp { flex: 1; }
+  .built { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--brand-dark); background: var(--sky);
+           border: 1px solid var(--sky-2); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .built i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(46,132,74,.18); }
+  .studio-only { display: none !important; }
+  body.in-studio .studio-only { display: inline-flex !important; }
+  .mode { align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 6px 11px; border-radius: 999px;
+          border: 1px solid var(--line-2); color: var(--text-2); background: #fff; cursor: pointer; white-space: nowrap; }
+  .mode.org, .mode.cli { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .mode.apex { border-color: var(--brand); color: var(--brand); }
+  .btn { align-items: center; border: 1px solid var(--line-2); background: #fff; color: var(--brand); font-weight: 700; font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--sky); }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn.primary:hover { background: var(--brand-dark); }
+
+  /* ---------- hero ---------- */
+  .hero { position: fixed; inset: 0; padding-top: 56px; z-index: 2; background: url(/static/img/hills.jpg) center bottom / cover no-repeat; transition: opacity .5s, transform .6s; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.6) 40%, rgba(255,255,255,0) 62%); pointer-events: none; }
+  body.in-studio .hero { opacity: 0; transform: scale(.98); pointer-events: none; }
+  .hero-copy { position: absolute; left: 64px; top: calc(56px + 6vh); max-width: 620px; z-index: 3; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--brand-dark); background: #fff; border: 1px solid var(--sky-2);
+          border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: var(--shadow); }
+  .pill b { background: var(--brand); color: #fff; border-radius: 999px; padding: 3px 9px; font-size: 11px; letter-spacing: .04em; }
+  .hero h1 { margin: 20px 0 12px; font-size: clamp(46px, 5.6vw, 84px); line-height: .96; font-weight: 800; letter-spacing: -.035em; color: var(--navy); }
+  .hero h1 em { font-style: normal; display: block; color: var(--brand); }
+  .tagline { font-size: clamp(19px, 1.8vw, 25px); font-weight: 700; color: var(--navy); margin: 0 0 12px; }
+  .tagline span { color: var(--brand); }
+  .lead { font-size: 17px; line-height: 1.55; color: var(--text-2); margin: 0 0 24px; max-width: 560px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .go { display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; background: var(--brand); color: #fff; font-weight: 800; font-size: 17px;
+        padding: 8px 22px 8px 8px; border-radius: 999px; box-shadow: 0 10px 24px rgba(1,118,211,.35); transition: transform .15s, background .15s; }
+  .go:hover { transform: translateY(-2px); background: var(--brand-dark); }
+  .go img { width: 40px; height: 40px; border-radius: 50%; background: #fff; object-fit: cover; object-position: 50% 8%; }
+  .go.ghost { background: #fff; color: var(--brand); box-shadow: var(--shadow); padding: 14px 20px; font-size: 15px; }
+  .go.ghost:hover { background: var(--sky); }
+  .steps3 { display: flex; gap: 10px; margin-top: 26px; }
+  .steps3 div { background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 13px; color: var(--text-2); max-width: 190px; line-height: 1.35; }
+  .steps3 b { display: block; color: var(--navy); font-size: 14px; margin-bottom: 2px; }
+  .steps3 b i { font-style: normal; color: var(--brand); margin-right: 6px; }
+  .stage { position: absolute; right: 3vw; bottom: 60px; width: 52vw; height: calc(100% - 56px - 90px); z-index: 2; }
+  .hero-jack { position: absolute; left: 30%; bottom: 0; height: min(66vh, 94%); transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(3,45,96,.22)); }
+  @keyframes sway { 0%, 100% { transform: rotate(-1deg) translateY(0); } 50% { transform: rotate(1deg) translateY(-6px); } }
+  .say { position: absolute; left: 2%; top: 4%; width: 260px; background: #fff; color: var(--text); padding: 14px 16px; border-radius: 18px 18px 4px 18px; font-size: 15px;
+         line-height: 1.4; box-shadow: var(--shadow); border: 1px solid var(--sky-2); animation: pop .6s cubic-bezier(.2,1.4,.4,1) both .9s; z-index: 3; }
+  .say b { display: block; font-size: 12px; color: var(--brand); margin-bottom: 3px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+  .mate { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px; animation: bob 5s ease-in-out infinite; }
+  .mate img { height: 100px; filter: drop-shadow(0 10px 10px rgba(3,45,96,.2)); }
+  .mate .nm { font-size: 11.5px; font-weight: 800; color: var(--navy); background: #fff; border: 1px solid var(--sky-2); padding: 3px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(3,45,96,.1); }
+  .mate .nm small { font-weight: 600; color: var(--mute); margin-left: 4px; }
+  .mate.m1 { left: 4%; bottom: 2%; animation-delay: -1s; } .mate.m2 { left: 8%; bottom: 40%; animation-delay: -2.2s; }
+  .mate.m3 { right: 0; bottom: 2%; animation-delay: -3.4s; } .mate.m4 { right: 0; bottom: 46%; animation-delay: -.6s; }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+  .disclaimer { position: absolute; left: 64px; right: 64px; bottom: 10px; font-size: 11px; color: #4A6A8F; z-index: 4; }
+
+  /* ---------- studio ---------- */
+  .studio { position: fixed; inset: 56px 0 0 0; z-index: 5; display: grid; grid-template-columns: minmax(380px, 34%) 1fr; gap: 16px; padding: 16px;
+            background: linear-gradient(180deg, var(--sky) 0%, var(--bg) 40%); opacity: 0; pointer-events: none; transform: translateY(14px); transition: opacity .4s .1s, transform .5s .1s; }
+  body.in-studio .studio { opacity: 1; pointer-events: auto; transform: none; }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .left { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .agenthead { display: flex; align-items: center; gap: 14px; padding: 12px 16px 10px; background: linear-gradient(135deg, var(--sky) 0%, #fff 70%); border-bottom: 1px solid var(--line); }
+  .face { position: relative; width: 96px; height: 96px; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fff 0%, #D8E6FE 100%);
+          border: 3px solid #fff; box-shadow: 0 0 0 2px var(--sky-2), 0 10px 22px rgba(1,118,211,.25); }
+  .face img { position: absolute; left: -6%; top: -2%; width: 112%; height: auto; opacity: 0; }
+  .face img.on { opacity: 1; }
+  .face .bob { position: absolute; inset: 0; animation: breathe 4s ease-in-out infinite; transform-origin: 50% 90%; }
+  .face.think .bob { animation: ponder 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.025) translateY(-1px); } }
+  @keyframes ponder { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  .who .nm { font-size: 21px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+  .who .nm span { font-size: 14px; color: var(--brand); font-weight: 700; margin-left: 6px; letter-spacing: 0; }
+  .agentline { margin-top: 2px; font-size: 12px; color: var(--mute); }
+  .agentline b { color: var(--brand-dark); }
+  .status { margin-top: 5px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(46,132,74,.18); }
+  .status.busy i { background: var(--warn-hi); box-shadow: 0 0 0 3px rgba(254,147,57,.25); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .progress { height: 4px; background: var(--line); flex: none; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--brand), var(--cloud)); transition: width .4s; }
+  .notice { font-size: 12.5px; color: #8C4B02; background: var(--warn-bg); padding: 6px 16px; display: none; }
+  .log { flex: 1; overflow-y: auto; padding: 14px 16px 8px; scroll-behavior: smooth; }
+  .row { display: flex; gap: 10px; margin: 0 0 12px; align-items: flex-end; animation: rise .35s ease both; }
+  .row.me { justify-content: flex-end; }
+  .mini { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; background: var(--sky); border: 1px solid var(--sky-2); display: grid; place-items: center; }
+  .mini img { height: 30px; } .mini img.jack { height: auto; width: 112%; margin: -2% 0 0 -6%; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .msg { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.45; word-wrap: break-word; }
+  .bot .msg { background: #F3F3F3; border-bottom-left-radius: 4px; }
+  .bot .msg .by { display: block; font-size: 11px; font-weight: 800; color: var(--brand); letter-spacing: .03em; margin-bottom: 2px; }
+  .bot .msg .hint { display: block; font-size: 12px; color: var(--mute); margin-top: 3px; }
+  .me .msg { background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 0 6px 44px; animation: rise .35s ease both; }
+  .opt { border: 1px solid var(--line-2); color: var(--navy); background: #fff; border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .opt:hover { border-color: var(--brand); background: var(--sky); }
+  .opt.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .opt.next { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .opt.next:disabled { opacity: .35; cursor: default; }
+  .think { display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; color: var(--mute); }
+  .think .step { display: flex; align-items: center; gap: 9px; opacity: .45; } .think .step.on { opacity: 1; color: var(--text); } .think .step.done { opacity: .75; }
+  .think .step i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--brand); border-right-color: transparent; flex: none; }
+  .think .step.on i { animation: spin .8s linear infinite; } .think .step.done i { background: var(--ok); border-color: var(--ok); animation: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .notes { display: none; padding: 8px 16px 4px; flex: none; border-top: 1px solid var(--line); }
+  .notes label { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+  .notes label small { font-weight: 500; color: var(--mute); }
+  .notes textarea { width: 100%; margin-top: 6px; resize: none; border: 1px solid var(--line-2); border-radius: 12px; padding: 9px 12px; font-size: 14px; height: 62px; outline: none; }
+  .notes textarea:focus, .compose textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(1,118,211,.18); }
+  .notes .row2 { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .chips { display: none; gap: 8px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); flex: none; }
+  .chip { border: 1px solid var(--line-2); color: var(--brand); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip:hover { background: var(--sky); border-color: var(--brand); }
+  .compose { display: none; gap: 10px; padding: 6px 16px 6px; flex: none; }
+  .compose textarea { flex: 1; resize: none; border: 1px solid var(--line-2); border-radius: 14px; padding: 11px 14px; font-size: 15px; height: 46px; outline: none; }
+  .compose button { background: var(--brand); color: #fff; border: 0; border-radius: 14px; width: 48px; font-size: 18px; cursor: pointer; }
+  .compose button:disabled { opacity: .4; }
+  body.designed .chips, body.designed .compose { display: flex; }
+  .powered { text-align: center; font-size: 11px; color: var(--mute); padding: 4px 0 8px; flex: none; }
+
+  .right { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 2px; }
+  .right > * { flex: none; }
+  .card h2 { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--navy); font-weight: 800; }
+  .card h2 b { color: var(--brand); }
+
+  .run { padding: 12px 16px 14px; display: none; }
+  body.designing .run, body.designed .run { display: block; }
+  .runhead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .runhead .sp { flex: 1; } .runhead .el { font-size: 12px; color: var(--mute); }
+  .pipe { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ps { position: relative; text-align: center; padding: 0 4px; }
+  .ps::before { content: ""; position: absolute; top: 19px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
+  .ps:first-child::before { display: none; }
+  .ps.done::before, .ps.on::before { background: linear-gradient(90deg, var(--brand), var(--cloud)); }
+  .ps .ic { position: relative; z-index: 1; width: 40px; height: 40px; margin: 0 auto 5px; border-radius: 50%; display: grid; place-items: center; font-size: 17px;
+            background: #fff; border: 2px solid var(--line-2); color: var(--mute); transition: all .3s; }
+  .ps.on .ic { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 6px rgba(1,118,211,.15); animation: ring 1.2s ease-in-out infinite; }
+  .ps.done .ic { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .ps.skip { opacity: .3; }
+  @keyframes ring { 50% { box-shadow: 0 0 0 11px rgba(1,118,211,.05); } }
+  .ps .k { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+  .ps .t { font-size: 12px; font-weight: 750; color: var(--navy); line-height: 1.25; margin-top: 2px; word-break: break-word; }
+
+  .head { position: relative; padding: 16px 18px 16px 150px; min-height: 140px; overflow: hidden; background: linear-gradient(120deg, #fff 30%, var(--sky) 100%); }
+  .head .pose { position: absolute; left: 14px; bottom: -8px; height: 160px; }
+  .head .k { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--brand); }
+  .head .r { font-size: 19px; line-height: 1.32; font-weight: 750; color: var(--navy); margin-top: 6px; }
+  .head .p { margin-top: 8px; font-size: 14.5px; color: var(--text-2); font-style: italic; }
+  .head .said { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+  .head .said b { color: var(--brand-dark); }
+
+  .bp { padding: 14px 16px 16px; position: relative; }
+  .bphead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .bphead .sp { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; color: var(--text-2); font-size: 12px; font-weight: 700; padding: 5px 11px; cursor: pointer; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .legend { display: flex; gap: 10px; font-size: 11.5px; color: var(--text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; } .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .count { font-size: 12px; color: var(--navy); background: var(--sky); border: 1px solid var(--sky-2); border-radius: 999px; padding: 3px 10px; }
+  .diagram { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 8px 4px 4px;
+             background-image: linear-gradient(rgba(1,118,211,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(1,118,211,.05) 1px, transparent 1px); background-size: 22px 22px; border-radius: 10px; }
+  .diagram svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+  .edges path { fill: none; stroke: #B0C4DF; stroke-width: 1.5; stroke-dasharray: 5 6; animation: flow 2.4s linear infinite; }
+  .edges path.hot { stroke: var(--brand); stroke-width: 2.2; }
+  @keyframes flow { to { stroke-dashoffset: -22; } }
+  .lane { display: grid; grid-template-columns: 118px 1fr; gap: 10px; align-items: start; }
+  .lane .lh { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); font-weight: 800; line-height: 1.2; padding-top: 8px; }
+  .lane .lh img { height: 26px; flex: none; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 9px; min-height: 44px; }
+  .tile { position: relative; z-index: 1; border-radius: 12px; padding: 8px 10px 8px 12px; background: #fff; border: 1px solid var(--line-2); width: 168px; cursor: pointer; transition: border-color .2s, box-shadow .2s, opacity .3s; }
+  .tile::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--p1); }
+  .tile.ph2::before { background: var(--p2); } .tile.ph3::before { background: var(--p3); }
+  .tile:hover, .tile.sel { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(1,118,211,.15); }
+  .tile .t { font-size: 12.5px; font-weight: 750; color: var(--navy); line-height: 1.22; }
+  .tile .m { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
+  .tile .ph { font-size: 9.5px; font-weight: 900; letter-spacing: .05em; color: #fff; background: var(--p1); padding: 1px 6px; border-radius: 999px; }
+  .tile.ph2 .ph { background: var(--p2); } .tile.ph3 .ph { background: var(--p3); }
+  .tile.new { animation: tpop .6s cubic-bezier(.2,1.5,.4,1); }
+  .tile.gone { opacity: .25; }
+  .diagram.p1only .tile.ph2, .diagram.p1only .tile.ph3 { opacity: .22; }
+  @keyframes tpop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
+  .empty { font-size: 14px; color: var(--mute); padding: 18px 6px; }
+  .scan { position: absolute; left: 0; right: 0; top: 0; height: 60px; display: none; pointer-events: none; z-index: 2; background: linear-gradient(180deg, transparent, rgba(1,118,211,.14), transparent); animation: scan 1.6s ease-in-out infinite; }
+  .diagram.scanning .scan { display: block; }
+  @keyframes scan { from { top: -60px; } to { top: 100%; } }
+  .detail { display: none; margin-top: 10px; border: 1px solid var(--sky-2); background: var(--sky); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+  .detail.open { display: block; }
+  .detail b { color: var(--navy); } .detail a { color: var(--brand); }
+
+  .tag { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; white-space: nowrap; vertical-align: 1px; }
+  .tag.Fact { background: var(--navy); color: #fff; }
+  .tag.Assumption { border: 1.5px solid var(--warn); color: var(--warn); background: #fff; }
+  .tag.Synthetic { background: #E5E5E5; color: #444; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .note { padding: 12px 14px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+  .note .k { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; margin-bottom: 6px; color: var(--navy); display: flex; align-items: center; gap: 6px; }
+  .note .k img { height: 24px; }
+  .note.risk { border-top: 3px solid var(--err); } .note.risk .k { color: var(--err); }
+  .note.out { border-top: 3px solid var(--ok); } .note.out .k { color: var(--ok); }
+  .note.trust { border-top: 3px solid var(--brand); }
+  .note.plan { border-top: 3px solid var(--navy); }
+  .note ul { margin: 0; padding-left: 18px; } .note li { margin: 4px 0; }
+  .note .big { font-weight: 700; color: var(--navy); font-size: 14.5px; }
+  .note dl { margin: 6px 0 0; } .note dt { font-weight: 800; font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; } .note dd { margin: 1px 0 0; }
+  .phase { display: grid; grid-template-columns: 10px 1fr; gap: 10px; margin: 8px 0; }
+  .phase i { width: 10px; border-radius: 4px; background: var(--p1); } .phase:nth-child(3) i { background: var(--p2); } .phase:nth-child(n+4) i { background: var(--p3); }
+  .phase b { color: var(--navy); } .phase small { color: var(--mute); margin-left: 6px; }
+  .srcs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .srcs a { display: inline-flex; align-items: center; gap: 8px; max-width: 300px; font-size: 12.5px; color: var(--brand); text-decoration: none; background: #fff;
+            border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .srcs a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .results { display: none; flex-direction: column; gap: 14px; }
+  body.designed .results { display: flex; }
+  .foot { font-size: 11px; color: var(--mute); padding: 2px 4px 10px; }
+  .printonly { display: none; }
+
+  @media (max-height: 820px) { .lead { display: none; } .mate img { height: 84px; } .hero-copy { top: 70px; } }
+  @media (max-width: 1100px) { .studio { grid-template-columns: 1fr; overflow-y: auto; } html, body { overflow: auto; } .stage { display: none; } .grid2 { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* One-page takeaway: File > Print or "Download one-pager". */
+  @media print {
+    @page { size: letter landscape; margin: 10mm; }
+    html, body { overflow: visible; height: auto; background: #fff; }
+    .gh, .hero, .left, .run, .actions, .seg, .chips, .compose, .detail, .scan { display: none !important; }
+    .studio { position: static; display: block; padding: 0; opacity: 1; transform: none; background: #fff; }
+    .right { overflow: visible; gap: 8px; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .printonly { display: block; font-size: 10px; color: #444; margin-bottom: 6px; }
+    .head { min-height: 0; padding: 10px 12px 10px 110px; } .head .pose { height: 110px; }
+    .head .r { font-size: 15px; } .tile { width: 138px; padding: 5px 8px 5px 10px; } .tile .t { font-size: 10.5px; }
+    .lane { grid-template-columns: 112px 1fr; } .lane .lh { font-size: 8.5px; } .edges { display: none; } .diagram { gap: 6px; } .note { font-size: 10.5px; padding: 8px 10px; }
+    .grid2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .edges path { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="gh">
+    <div class="waffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="app">Agentforce 360 <span>Blueprint Studio</span></div>
+    <span class="built"><i></i>Built on Agentforce + Claude</span>
+    <div class="sp"></div>
+    <button class="mode studio-only" id="mode" title="Which path answers: org, cli, apex, direct or offline. Click to change.">…</button>
+    <button class="btn studio-only" id="reset" title="Start a new interview">↺ New</button>
+    <button class="btn studio-only" id="home">Home</button>
+  </header>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <span class="pill"><b>AGENTFORCE</b>Jack and his crew, now for your architecture</span>
+      <h1>Design your<em>Agentforce 360.</em></h1>
+      <p class="tagline">Nine questions. <span>Your architecture draws itself.</span></p>
+      <p class="lead">Jack's crew interviews you about outcomes, channels, data, trust and models. An Agentforce agent then has Claude design a suggested architecture, with a phased plan, the riskiest assumption to test first, and every claim tagged Fact, Assumption or Synthetic.</p>
+      <div class="cta">
+        <button class="go" id="go"><img src="/static/img/jack/face-smile.webp" alt="">Start the interview</button>
+        <button class="go ghost" id="example">Try the S&amp;P Global example</button>
+      </div>
+      <div class="steps3">
+        <div><b><i>1</i>Answer</b>Nine quick questions, about two minutes.</div>
+        <div><b><i>2</i>Watch</b>The blueprint redraws after every answer.</div>
+        <div><b><i>3</i>Design</b>Agentforce and Claude finish it. Ask for changes.</div>
+      </div>
+    </div>
+    <div class="stage">
+      <img class="hero-jack" src="/static/img/jack/present.webp" alt="Jack, a robot panda architect, presenting">
+      <div class="say"><b>Jack · Blueprint Studio</b>Tell me what you need. My crew and I will sketch the architecture while we talk.</div>
+      <div id="crew"></div>
+    </div>
+    <div class="disclaimer">A demo for a Salesforce panel, built on public facts and synthetic data. Suggested architectures are a starting point for discovery, not a quote or official Salesforce guidance. Please don't enter confidential information. Characters are original.</div>
+  </section>
+
+  <!-- ================= STUDIO ================= -->
+  <section class="studio" id="studio" aria-label="Blueprint Studio">
+    <section class="left card" aria-label="Interview">
+      <div class="agenthead">
+        <div class="face" id="face"><div class="bob">
+          <img data-f="smile" class="on" src="/static/img/jack/face-smile.webp" alt="">
+          <img data-f="talk" src="/static/img/jack/face-talk.webp" alt="">
+          <img data-f="think" src="/static/img/jack/face-think.webp" alt="">
+          <img data-f="happy" src="/static/img/jack/face-happy.webp" alt="">
+        </div></div>
+        <div class="who">
+          <div class="nm">Jack<span>and crew</span></div>
+          <div class="agentline">Agentforce agent <b>Blueprint_Studio</b> · designs with Claude</div>
+          <div class="status" id="status"><i></i><span id="statustext">Interviewing</span></div>
+        </div>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="notice" id="notice"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <div class="notes" id="notes">
+        <label for="notesin">Anything else Jack should know? <small>Optional. No confidential or personal information, please.</small></label>
+        <textarea id="notesin" maxlength="400" placeholder="For example: four business units, each with its own website and Salesforce org."></textarea>
+        <div class="hp" aria-hidden="true"><label>Website <input id="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="row2"><button class="btn" id="back">Back</button><button class="btn primary" id="design">Design my architecture</button></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <form class="compose" id="form">
+        <textarea id="input" placeholder="Change anything. For example: we can't use Snowflake." rows="1" maxlength="400"></textarea>
+        <button id="send" type="submit" aria-label="Send">➤</button>
+      </form>
+      <div class="powered">Agentforce · Claude · tags: Fact / Assumption / Synthetic</div>
+    </section>
+
+    <section class="right" aria-label="Agentforce run and blueprint">
+      <div class="printonly">Agentforce 360 Blueprint Studio · suggested architecture · public facts and synthetic data · a starting point for discovery, not official guidance</div>
+      <div class="card run" id="runcard">
+        <div class="runhead"><h2>Agentforce run · <b id="runmode">waiting</b></h2><span class="sp"></span><span class="el" id="runel"></span></div>
+        <div class="pipe" id="pipe"></div>
+      </div>
+      <div class="card head" id="headcard">
+        <img class="pose" id="pose" src="/static/img/jack/think.webp" alt="">
+        <div class="k" id="headk">Live sketch</div>
+        <div class="r" id="headline">Answer the first question and the crew starts drawing.</div>
+        <div class="p" id="analogy"></div>
+        <div class="said" id="said"></div>
+      </div>
+      <div class="card bp">
+        <div class="bphead">
+          <h2>Your <b>blueprint</b></h2>
+          <span class="count" id="count">0 parts</span>
+          <div class="seg" id="seg"><button class="on" data-v="all">All phases</button><button data-v="p1">Phase 1 only</button></div>
+          <span class="sp"></span>
+          <div class="legend"><span><i style="background:var(--p1)"></i>Phase 1</span><span><i style="background:var(--p2)"></i>Phase 2</span><span><i style="background:var(--p3)"></i>Phase 3</span></div>
+        </div>
+        <div class="diagram" id="diagram"><svg class="edges" id="edges"></svg><div class="scan"></div></div>
+        <div class="detail" id="detail"></div>
+      </div>
+      <div class="results" id="results">
+        <div class="grid2">
+          <div class="card note risk"><div class="k"><img src="/static/img/crew/armadillo.webp" alt="">Riskiest assumption · test it first</div><div id="risk"></div></div>
+          <div class="card note out"><div class="k">Outcomes to baseline</div><div id="outcomes"></div></div>
+          <div class="card note plan"><div class="k">Phased plan</div><div id="phases"></div></div>
+          <div class="card note trust"><div class="k"><img src="/static/img/crew/armadillo.webp" alt="">Trust controls</div><div id="trust"></div></div>
+        </div>
+        <div class="card note"><div class="k">Open questions for discovery</div><div id="questions"></div></div>
+        <div class="card note"><div class="k">Public sources for Fact tags</div><div class="srcs" id="srcs"></div></div>
+        <div class="actions">
+          <button class="btn primary" id="print">Download as PDF</button>
+          <button class="btn" id="copy">Copy link</button>
+          <button class="btn" id="again">Start over</button>
+        </div>
+        <div class="foot">Suggested by an AI agent from nine answers. It's a starting point for discovery with a Salesforce architect, not a quote or official guidance. Public facts and synthetic data only.</div>
+      </div>
+    </section>
+  </section>
+
+<script>
+const $ = s => document.querySelector(s);
+const CREW = {
+  jack: { name: "Jack", role: "architect", img: "/static/img/jack/face-smile.webp", jack: true },
+  dot: { name: "Dot", role: "data", img: "/static/img/crew/owl.webp" },
+  warden: { name: "Warden", role: "trust", img: "/static/img/crew/armadillo.webp" },
+  orbit: { name: "Orbit", role: "models", img: "/static/img/crew/otter.webp" },
+  link: { name: "Link", role: "integration", img: "/static/img/crew/octopus.webp" },
+};
+const RUN = [
+  ["⌂", "Website", "Blueprint Studio"], ["✦", "Agentforce", "Blueprint_Studio agent"], ["☰", "Topic", "Blueprint Designer"],
+  ["⚙", "Apex action", "Design with Claude"], ["🔒", "Named Credential", "Anthropic_API"], ["◆", "Claude", "designs, JSON schema"],
+];
+let cfg = null, answers = {}, qi = 0, key = null, mode = "org", busy = false, last = null, notes = "";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const api = async (path, body) => {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || `HTTP ${r.status}`);
+  return j;
+};
+
+function face(f) { document.querySelectorAll("#face img").forEach(i => i.classList.toggle("on", i.dataset.f === f)); $("#face").classList.toggle("think", f === "think"); }
+function status(text, isBusy) { $("#statustext").textContent = text; $("#status").classList.toggle("busy", !!isBusy); }
+function notice(text) { $("#notice").textContent = text || ""; $("#notice").style.display = text ? "block" : "none"; }
+function scroll() { const l = $("#log"); l.scrollTop = l.scrollHeight; }
+
+function say(crewKey, html, hint) {
+  const c = CREW[crewKey] || CREW.jack;
+  const row = document.createElement("div"); row.className = "row bot";
+  row.innerHTML = `<div class="mini"><img class="${c.jack ? "jack" : ""}" src="${c.img}" alt=""></div>
+    <div class="msg"><span class="by">${c.name} · ${c.role}</span>${html}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
+  $("#log").appendChild(row); scroll(); return row;
+}
+function me(text) {
+  const row = document.createElement("div"); row.className = "row me";
+  row.innerHTML = `<div class="msg">${esc(text)}</div>`; $("#log").appendChild(row); scroll();
+}
+
+/* ---------- interview ---------- */
+function ask() {
+  const q = cfg.questions[qi];
+  $("#bar").style.width = `${(qi / cfg.questions.length) * 100}%`;
+  if (!q) return finishInterview();
+  face("talk"); setTimeout(() => face("smile"), 900);
+  say(q.crew, esc(q.ask), q.hint);
+  const box = document.createElement("div"); box.className = "opts"; box.id = `opts-${qi}`;
+  const chosen = new Set(Array.isArray(answers[q.key]) ? answers[q.key] : answers[q.key] ? [answers[q.key]] : []);
+  q.options.forEach(o => {
+    const b = document.createElement("button"); b.className = "opt" + (chosen.has(o.key) ? " on" : ""); b.textContent = o.label;
+    b.onclick = () => {
+      if (q.kind === "one") { answers[q.key] = o.key; return commit(q, [o.label]); }
+      if (chosen.has(o.key)) chosen.delete(o.key);
+      else { if (q.max && chosen.size >= q.max) return; chosen.add(o.key); }
+      b.classList.toggle("on", chosen.has(o.key));
+      next.disabled = chosen.size === 0;
+      answers[q.key] = [...chosen]; preview();
+    };
+    box.appendChild(b);
+  });
+  const next = document.createElement("button"); next.className = "opt next"; next.textContent = "Next →";
+  if (q.kind === "many") {
+    next.disabled = chosen.size === 0;
+    next.onclick = () => commit(q, q.options.filter(o => chosen.has(o.key)).map(o => o.label));
+    box.appendChild(next);
+  }
+  $("#log").appendChild(box); scroll();
+}
+function commit(q, labels) {
+  document.getElementById(`opts-${qi}`)?.remove();
+  me(labels.join(", "));
+  qi++; preview(); setTimeout(ask, 250);
+}
+function finishInterview() {
+  $("#bar").style.width = "100%";
+  say("jack", "That's everything I need. Add anything else you'd like me to know, then I'll hand your answers to the Agentforce agent and Claude will design the architecture.");
+  $("#notes").style.display = "block"; $("#notesin").focus();
+}
+$("#back").onclick = () => {
+  $("#notes").style.display = "none";
+  qi = Math.max(0, cfg.questions.length - 1);
+  ask();
+};
+
+/* ---------- blueprint drawing ---------- */
+let previewTimer = null;
+function preview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    if (!Object.keys(answers).length) return;
+    try { const bp = await api("/api/preview", { answers }); if (!last || !key) draw(bp, "sketch"); } catch (e) { /* the sketch is optional */ }
+  }, 120);
+}
+
+function draw(bp, kind) {
+  const d = $("#diagram"), prev = new Set([...d.querySelectorAll(".tile")].map(t => t.dataset.id));
+  d.querySelectorAll(".lane, .empty").forEach(n => n.remove());
+  const byLayer = {};
+  bp.components.forEach(c => (byLayer[c.layer] = byLayer[c.layer] || []).push(c));
+  bp.layers.forEach(l => {
+    const items = (byLayer[l.key] || []).sort((a, b) => a.phase - b.phase);
+    if (!items.length) return;
+    const lane = document.createElement("div"); lane.className = "lane";
+    const crew = CREW[l.crew];
+    lane.innerHTML = `<div class="lh"><img src="${l.crew === "jack" ? "/static/img/jack/face-smile.webp" : crew.img}" alt="">${esc(l.title)}</div><div class="tiles"></div>`;
+    items.forEach(c => {
+      const t = document.createElement("div");
+      t.className = `tile ph${c.phase}` + (prev.size && !prev.has(c.id) ? " new" : "");
+      t.dataset.id = c.id; t.tabIndex = 0;
+      t.innerHTML = `<div class="t">${esc(c.name)}</div><div class="m"><span class="ph">P${c.phase}</span><span class="tag ${c.tag}">${c.tag}</span></div>`;
+      t.onclick = () => showDetail(c, t);
+      t.onkeydown = e => { if (e.key === "Enter") showDetail(c, t); };
+      lane.querySelector(".tiles").appendChild(t);
+    });
+    d.appendChild(lane);
+  });
+  if (!bp.components.length) d.insertAdjacentHTML("beforeend", `<div class="empty">No parts yet.</div>`);
+  $("#count").textContent = `${bp.components.length} parts · ${bp.components.filter(c => c.phase === 1).length} in Phase 1`;
+  $("#detail").classList.remove("open");
+  requestAnimationFrame(() => edges(bp.flows || []));
+  if (kind === "sketch") {
+    $("#headk").textContent = "Live sketch from the crew's rules";
+    $("#headline").textContent = bp.headline;
+    $("#analogy").textContent = "";
+  }
+}
+function edges(flows) {
+  const d = $("#diagram"), svg = $("#edges"), box = d.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  const pos = id => { const t = d.querySelector(`.tile[data-id="${id}"]`); if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top, b: r.bottom - box.top, h: r.height }; };
+  svg.innerHTML = flows.map(([a, b]) => {
+    const p = pos(a), q = pos(b); if (!p || !q) return "";
+    const down = q.y > p.y + 4, up = q.y < p.y - 4;
+    const y1 = down ? p.b : up ? p.y : p.y + p.h / 2, y2 = down ? q.y : up ? q.b : q.y + q.h / 2;
+    const my = (y1 + y2) / 2;
+    return `<path data-a="${a}" data-b="${b}" d="M${p.x},${y1} C${p.x},${my} ${q.x},${my} ${q.x},${y2}"/>`;
+  }).join("");
+}
+function showDetail(c, tile) {
+  document.querySelectorAll(".tile.sel").forEach(t => t.classList.remove("sel"));
+  document.querySelectorAll(".edges path").forEach(p => p.classList.toggle("hot", p.dataset.a === c.id || p.dataset.b === c.id));
+  tile.classList.add("sel");
+  const det = $("#detail");
+  det.innerHTML = `<b>${esc(c.name)}</b> <span class="tag ${c.tag}">${c.tag}</span> · Phase ${c.phase}<br>
+    <b>Why it's here:</b> ${esc(c.why)}<br><b>What it does:</b> ${esc(c.does)}
+    ${c.claim ? `<br><b>Public fact:</b> ${esc(c.claim)}` : ""}${c.source ? ` <a href="${esc(c.source)}" target="_blank" rel="noopener">source</a>` : ""}`;
+  det.classList.add("open");
+}
+$("#seg").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("#seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  $("#diagram").classList.toggle("p1only", b.dataset.v === "p1");
+};
+window.addEventListener("resize", () => last && edges(last.flows || []));
+
+/* ---------- Agentforce run strip ---------- */
+function runStrip(state, m) {
+  $("#pipe").innerHTML = RUN.map(([ic, k, t], i) => `<div class="ps" data-i="${i}"><div class="ic">${ic}</div><div class="k">${k}</div><div class="t">${t}</div></div>`).join("");
+  const label = { org: "Agent API · Agentforce · Claude", cli: "Agentforce (sf CLI) · Claude", apex: "Apex REST · Claude (agent step skipped)", direct: "Claude API from the server", offline: "Offline: the crew's rules" }[m] || m;
+  $("#runmode").textContent = state === "busy" ? "running…" : label;
+  const steps = [...document.querySelectorAll(".ps")];
+  const skip = m === "apex" ? [1, 2] : m === "direct" ? [1, 2, 3, 4] : m === "offline" ? [1, 2, 3, 4, 5] : [];
+  steps.forEach((s, i) => { if (skip.includes(i)) s.classList.add("skip"); });
+  if (state === "busy") {
+    let i = 0; clearInterval(runStrip.t);
+    const live = steps.filter((_, n) => !skip.includes(n));
+    runStrip.t = setInterval(() => {
+      live.forEach((s, n) => { s.classList.toggle("done", n < i); s.classList.toggle("on", n === i); });
+      if (i < live.length - 1) i++;
+    }, 1100);
+  } else {
+    clearInterval(runStrip.t);
+    steps.forEach((s, n) => { if (!skip.includes(n)) { s.classList.add("done"); s.classList.remove("on"); } });
+  }
+}
+
+/* ---------- design and change ---------- */
+function thinking() {
+  const row = say("jack", `<div class="think">
+    <div class="step on"><i></i>Sending your answers to the Agentforce agent</div>
+    <div class="step"><i></i>Topic: Blueprint Designer, action: Design with Claude</div>
+    <div class="step"><i></i>Claude chooses parts from the catalog and plans the phases</div>
+    <div class="step"><i></i>Saving the blueprint in Salesforce and drawing it</div></div>`);
+  const steps = row.querySelectorAll(".step"); let i = 0;
+  const t = setInterval(() => { if (i < steps.length - 1) { steps[i].className = "step done"; steps[++i].className = "step on"; } }, 4500);
+  return () => { clearInterval(t); row.remove(); };
+}
+async function designIt() {
+  if (busy) return;
+  notes = $("#notesin").value.trim();
+  $("#notes").style.display = "none";
+  if (notes) me(notes);
+  await go("/api/design", { answers, notes, mode, website: $("#website").value });
+}
+async function change(text) {
+  if (busy || !key || !text.trim()) return;
+  me(text); $("#input").value = "";
+  await go("/api/change", { key, change: text, mode });
+}
+async function go(path, body) {
+  busy = true; $("#send").disabled = true;
+  document.body.classList.add("designing");
+  status("Designing with Claude…", true); face("think");
+  $("#diagram").classList.add("scanning"); runStrip("busy", mode);
+  const done = thinking(); const t0 = Date.now();
+  try {
+    const r = await api(path, body);
+    done(); key = r.key; history.replaceState(null, "", `/b/${key}`);
+    showResult(r.blueprint, r.mode);
+    notice(r.notice || (r.fell_back?.length ? `Fell back: ${r.fell_back.join(", ")}` : ""));
+    $("#runel").textContent = `${(r.elapsed_ms / 1000).toFixed(1)} s`;
+    runStrip("done", r.mode);
+    say("jack", esc(r.blueprint.agent_said || r.blueprint.reply));
+    face("happy"); setTimeout(() => face("smile"), 1600);
+    status("Blueprint ready. Ask for any change.");
+  } catch (e) {
+    done(); runStrip("done", "offline");
+    say("jack", `Sorry, that didn't work (${esc(e.message)}). Please try again.`);
+    status("Something went wrong", false); face("smile");
+  } finally {
+    busy = false; $("#send").disabled = false;
+    document.body.classList.remove("designing");
+    $("#diagram").classList.remove("scanning");
+  }
+}
+function showResult(bp, m) {
+  last = bp; draw(bp, "final");
+  document.body.classList.add("designed");
+  $("#pose").src = "/static/img/jack/cheer.webp";
+  $("#headk").textContent = m === "offline" ? "Suggested architecture · from the crew's rules" : "Suggested architecture · designed by Claude via Agentforce";
+  $("#headline").textContent = bp.headline;
+  $("#analogy").textContent = bp.analogy ? `In plain terms: ${bp.analogy}` : "";
+  $("#said").innerHTML = bp.summary ? esc(bp.summary) : "";
+  const ra = bp.riskiest_assumption || {};
+  $("#risk").innerHTML = `<div class="big">${esc(ra.text)}</div><dl><dt>Why it matters</dt><dd>${esc(ra.why)}</dd><dt>Test</dt><dd>${esc(ra.test)}</dd><dt>Pass if</dt><dd>${esc(ra.pass_criterion)} <span class="tag Assumption">Assumption</span></dd></dl>`;
+  $("#outcomes").innerHTML = bp.outcomes?.length ? `<ul>${bp.outcomes.map(o => `<li><b>${esc(o.metric)}</b>: ${esc(o.target)} <span class="tag ${o.tag}">${o.tag}</span></li>`).join("")}</ul>` : "To baseline in discovery.";
+  $("#phases").innerHTML = (bp.phases || []).map(p => `<div class="phase"><i></i><div><b>${esc(p.name)}</b><small>${esc(p.duration)}</small><br>${esc(p.scope)}</div></div>`).join("");
+  $("#trust").innerHTML = `<ul>${(bp.trust_controls || []).map(t => `<li>${esc(t.control)} <span class="tag ${t.tag}">${t.tag}</span></li>`).join("")}</ul>`;
+  $("#questions").innerHTML = `<ul>${(bp.open_questions || []).map(q => `<li>${esc(q)}</li>`).join("")}</ul>`;
+  const seen = new Set();
+  $("#srcs").innerHTML = bp.components.filter(c => c.source && c.tag === "Fact" && !seen.has(c.source) && seen.add(c.source))
+    .map(c => `<a href="${esc(c.source)}" target="_blank" rel="noopener" title="${esc(c.source)}"><span>${esc(c.name)}</span></a>`).join("");
+  $("#chips").innerHTML = suggestions().map(s => `<button class="chip">${esc(s)}</button>`).join("");
+}
+function suggestions() {
+  const s = [];
+  if (answers.platform && answers.platform !== "none") s.push(`We can't use ${({ snowflake: "Snowflake", databricks: "Databricks", bigquery: "BigQuery", redshift: "Redshift" })[answers.platform]}`);
+  s.push("Make Phase 1 smaller", "Add a voice channel");
+  if ((answers.systems || []).includes("sf_many")) s.push("Keep one business unit fully isolated");
+  s.push("We must use Claude only", "Explain this to my CFO");
+  return s;
+}
+$("#chips").onclick = e => { const b = e.target.closest(".chip"); if (b) change(b.textContent); };
+$("#form").onsubmit = e => { e.preventDefault(); change($("#input").value); };
+$("#input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); change($("#input").value); } };
+$("#design").onclick = designIt;
+$("#print").onclick = () => window.print();
+$("#copy").onclick = async () => { try { await navigator.clipboard.writeText(location.href); $("#copy").textContent = "Link copied"; } catch (e) { $("#copy").textContent = location.href; } };
+
+/* ---------- start, reset, modes ---------- */
+function resetAll() {
+  answers = {}; qi = 0; key = null; last = null; notes = "";
+  $("#log").innerHTML = ""; $("#notes").style.display = "none"; $("#notesin").value = "";
+  document.body.classList.remove("designed"); notice("");
+  $("#pose").src = "/static/img/jack/think.webp";
+  $("#headk").textContent = "Live sketch"; $("#headline").textContent = "Answer the first question and the crew starts drawing.";
+  $("#analogy").textContent = ""; $("#said").textContent = "";
+  draw({ components: [], layers: cfg.layers, flows: [] }, "sketch");
+  $("#headline").textContent = "Answer the first question and the crew starts drawing.";
+  history.replaceState(null, "", "/");
+}
+function start(example) {
+  document.body.classList.add("in-studio");
+  resetAll();
+  if (example) {
+    const ex = cfg.examples[example];
+    say("jack", `Here's the <b>${esc(ex.label)}</b>, filled in from public facts. ${esc(ex.note)} You can still change any answer.`);
+    answers = JSON.parse(JSON.stringify(ex.answers));
+    cfg.questions.forEach(q => {
+      const v = answers[q.key]; const vals = Array.isArray(v) ? v : [v];
+      say(q.crew, esc(q.ask)); me(q.options.filter(o => vals.includes(o.key)).map(o => o.label).join(", "));
+    });
+    qi = cfg.questions.length; preview(); finishInterview();
+    $("#notesin").value = ex.note;
+  } else {
+    say("jack", "Hi, I'm Jack. My crew and I will ask nine quick questions and sketch your architecture as we go. Then an Agentforce agent has Claude design it properly.");
+    ask();
+  }
+}
+const MODES = ["org", "cli", "apex", "direct", "offline"];
+function setMode(m) {
+  mode = m; const b = $("#mode"); b.className = "mode studio-only " + m;
+  b.textContent = { org: "Agentforce · live", cli: "Agentforce · CLI", apex: "Apex · Claude", direct: "Claude direct", offline: "Offline rules" }[m];
+}
+$("#mode").onclick = () => {
+  const avail = MODES.filter(m => cfg.available[m]);
+  setMode(avail[(avail.indexOf(mode) + 1) % avail.length]);
+};
+$("#go").onclick = () => start();
+$("#example").onclick = () => start("sp_global");
+$("#reset").onclick = () => start();
+$("#again").onclick = () => start();
+$("#home").onclick = () => { document.body.classList.remove("in-studio"); };
+
+async function boot() {
+  cfg = await api("/api/config");
+  const avail = MODES.filter(m => cfg.available[m]);
+  setMode(avail.includes(cfg.default) ? cfg.default : avail[0]);
+  $("#crew").innerHTML = [["dot", "m1"], ["warden", "m2"], ["orbit", "m3"], ["link", "m4"]].map(([k, c]) =>
+    `<div class="mate ${c}"><img src="${CREW[k].img}" alt=""><span class="nm">${CREW[k].name}<small>${CREW[k].role}</small></span></div>`).join("");
+  draw({ components: [], layers: cfg.layers, flows: [] }, "sketch");
+  $("#headline").textContent = "Answer the first question and the crew starts drawing.";
+  const m = location.pathname.match(/^\/b\/([A-Za-z0-9-]+)$/);
+  if (m) {
+    try {
+      const r = await api(`/api/blueprint/${m[1]}`);
+      document.body.classList.add("in-studio");
+      key = r.key; answers = r.answers; qi = cfg.questions.length;
+      say("jack", "Here's the saved blueprint. Ask for any change.");
+      showResult(r.blueprint, "saved");
+    } catch (e) { history.replaceState(null, "", "/"); }
+  }
+  if (new URLSearchParams(location.search).get("example")) start("sp_global");
+}
+boot();
+</script>
+</body>
+</html>

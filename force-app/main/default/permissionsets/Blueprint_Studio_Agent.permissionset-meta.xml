@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Blueprint Studio agent user and website run-as user: run the design action and REST endpoint, use the Anthropic key, create and read Architecture Blueprints. No other object access.</description>
+    <classAccesses><apexClass>BlueprintService</apexClass><enabled>true</enabled></classAccesses>
+    <classAccesses><apexClass>DesignBlueprintAction</apexClass><enabled>true</enabled></classAccesses>
+    <classAccesses><apexClass>BlueprintRest</apexClass><enabled>true</enabled></classAccesses>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal>Anthropic_API-AnthropicKey</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Key__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Answers__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Blueprint__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Mode__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Error__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Version__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Architecture_Blueprint__c.Changes__c</field><readable>true</readable></fieldPermissions>
+    <objectPermissions>
+        <allowCreate>true</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>Architecture_Blueprint__c</object>
+        <viewAllRecords>true</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <allowCreate>false</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>UserExternalCredential</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Blueprint Studio Agent</label>
+</PermissionSet>
