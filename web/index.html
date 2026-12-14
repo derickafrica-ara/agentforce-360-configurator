@@ -396,7 +396,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const api = async (path, body) => {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.detail || `HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(j.detail || `HTTP ${r.status}`), { status: r.status });
   return j;
 };
 
@@ -599,7 +599,15 @@ async function go(path, body) {
   $("#diagram").classList.add("scanning"); runStrip("busy", mode);
   const done = thinking(path === "/api/change");
   try {
-    const r = await api(path, body);
+    let r = (await api(`${path}/start`, body));
+    for (const t0 = Date.now(); ;) {
+      await new Promise(ok => setTimeout(ok, 2000));
+      let j;
+      try { j = await api(`/api/job/${r.job}`); }
+      catch (e) { if (e.status && ![502, 503, 504].includes(e.status)) throw e; continue; }  // a blip: keep polling
+      if (j.state === "done") { r = j.result; break; }
+      if (Date.now() - t0 > 180000) throw new Error("timed out");
+    }
     done(); key = r.key; history.replaceState(null, "", `/b/${key}`);
     showResult(r.blueprint, r.mode);
     notice(r.notice || (r.fell_back?.length ? `Fell back: ${r.fell_back.join(", ")}` : ""));
