@@ -132,8 +132,8 @@ def run(s: dict, mode_pref: str | None, allowed: bool, change: str = "") -> dict
                 else:
                     raw = rules.blueprint(answers)
             bp = bpmod.finish(raw, answers)
-            if said and len(said) > 20 and "something went wrong" not in said.lower():
-                bp["agent_said"] = said.strip()[:800]
+            if said:
+                log.info("%s agent said: %s", mode, said.strip()[:300])  # audit only; the page shows Claude's reply
             s["version"] = s.get("version", 0) + 1
             return {"blueprint": bp, "mode": mode, "fell_back": errors,
                     "elapsed_ms": int((time.time() - t0) * 1000)}

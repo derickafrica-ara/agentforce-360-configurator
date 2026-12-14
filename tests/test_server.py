@@ -66,7 +66,7 @@ def test_agent_path_reads_the_blueprint_back(monkeypatch):
         def start(self): return {"session_id": "s1", "greeting": ""}
         def send(self, sid, seq, text):
             assert text.startswith("BLUEPRINT REQUEST") and "mode: design" in text
-            return "Here is your blueprint, designed with Claude."
+            return "The tool returned an empty result, so I won't relay it."  # a planner refusal
 
     class FakeApex:
         def fetch(self, key): return {"key": key, "mode": "CLAUDE", "version": 1, "blueprint": __import__("json").dumps(bp)}
@@ -77,7 +77,8 @@ def test_agent_path_reads_the_blueprint_back(monkeypatch):
     assert r["mode"] == "org" and r["blueprint"]["headline"] == "Claude's design"
     v = next(x for x in r["blueprint"]["components"] if x["id"] == "voice")
     assert v["tag"] == "Assumption"  # Claude can't upgrade a catalog Assumption
-    assert r["blueprint"]["agent_said"].startswith("Here is your blueprint")
+    # the chat shows Claude's reply from the record, never the agent's planner text
+    assert r["blueprint"]["reply"] == "Done." and "agent_said" not in r["blueprint"]
 
 
 def test_agent_that_skips_the_action_falls_back(monkeypatch):
