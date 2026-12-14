@@ -109,3 +109,30 @@ def test_share_link_survives_a_restart(monkeypatch):
     r = c.get("/api/blueprint/abcd-1234-efgh").json()
     assert r["blueprint"]["headline"] == "Saved in Salesforce" and r["answers"] == {"outcome": ["pipeline"]}
     assert c.get("/api/blueprint/bad!key").status_code == 404
+
+
+def _wait(jid):
+    import time
+    for _ in range(100):
+        r = c.get(f"/api/job/{jid}")
+        if r.status_code != 200 or r.json()["state"] == "done":
+            return r
+        time.sleep(0.05)
+    raise AssertionError("job never finished")
+
+
+def test_design_and_change_run_as_jobs():
+    start = c.post("/api/design/start", json={"answers": SP})
+    assert start.status_code == 202
+    r = _wait(start.json()["job"]).json()["result"]
+    assert r["mode"] == "offline" and r["blueprint"]["components"]
+    ch = c.post("/api/change/start", json={"key": r["key"], "change": "no Snowflake"}).json()
+    assert "can't apply changes" in _wait(ch["job"]).json()["result"]["blueprint"]["reply"]
+
+
+def test_job_errors_keep_their_status():
+    bad = c.post("/api/design/start", json={"answers": {}}).json()
+    assert _wait(bad["job"]).status_code == 400
+    gone = c.post("/api/change/start", json={"key": "nope", "change": "x"}).json()
+    assert _wait(gone["job"]).status_code == 404
+    assert c.get("/api/job/unknown").status_code == 404

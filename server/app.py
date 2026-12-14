@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from collections import OrderedDict
@@ -190,12 +191,11 @@ def preview(req: Answers):
     return bpmod.preview(design.clean_answers(req.answers))
 
 
-@app.post("/api/design")
-def design_ep(req: DesignReq, request: Request):
+def do_design(req: DesignReq, ip: str) -> dict:
     answers = design.clean_answers(req.answers)
     if not answers.get("outcome"):
         raise HTTPException(400, "pick at least one outcome")
-    allowed, notice = (False, "") if req.website else guard.admit(visitor_ip(request))
+    allowed, notice = (False, "") if req.website else guard.admit(ip)
     key = str(uuid.uuid4())
     s = {"key": key, "answers": answers, "notes": design.tidy(req.notes), "version": 0, "changes": 0}
     out = run(s, req.mode, allowed)
@@ -204,15 +204,14 @@ def design_ep(req: DesignReq, request: Request):
     return {"key": key, "notice": notice, **out}
 
 
-@app.post("/api/change")
-def change_ep(req: ChangeReq, request: Request):
+def do_change(req: ChangeReq, ip: str) -> dict:
     s = _saved.get(req.key) or from_org(req.key)
     if not s:
         raise HTTPException(404, "That blueprint has expired. Start a new one.")
     text = design.tidy(req.change)
     if not text:
         raise HTTPException(400, "empty change")
-    allowed, notice = guard.admit(visitor_ip(request))
+    allowed, notice = guard.admit(ip)
     if allowed and s["changes"] >= int(os.environ.get("STUDIO_CHANGES_PER_BLUEPRINT", 5)):
         allowed, notice = False, "This blueprint has reached its change limit. Start a new one to keep going."
     out = run(s, req.mode, allowed, change=text)
@@ -220,6 +219,66 @@ def change_ep(req: ChangeReq, request: Request):
     s["blueprint"] = out["blueprint"]
     save(req.key, s)
     return {"key": req.key, "notice": notice, **out}
+
+
+@app.post("/api/design")
+def design_ep(req: DesignReq, request: Request):
+    return do_design(req, visitor_ip(request))
+
+
+@app.post("/api/change")
+def change_ep(req: ChangeReq, request: Request):
+    return do_change(req, visitor_ip(request))
+
+
+# Jobs: a design takes 20 to 35 s, longer than Heroku's 30 s router limit. The page starts a
+# job, gets its id at once, and polls /api/job/{id} every couple of seconds. One web process
+# (Procfile --workers 1), so the jobs live in this dict.
+_jobs: "OrderedDict[str, dict]" = OrderedDict()
+_jobs_lock = threading.Lock()
+MAX_JOBS = 200
+
+
+def start_job(fn, *args) -> dict:
+    jid = uuid.uuid4().hex
+    with _jobs_lock:
+        _jobs[jid] = {"state": "running", "started": time.time()}
+        while len(_jobs) > MAX_JOBS:
+            _jobs.popitem(last=False)
+
+    def work():
+        try:
+            res = {"state": "done", "result": fn(*args)}
+        except HTTPException as e:
+            res = {"state": "error", "status": e.status_code, "detail": e.detail}
+        except Exception as e:  # noqa: BLE001 - reported to the page, logged here
+            log.exception("job failed")
+            res = {"state": "error", "status": 500, "detail": f"{type(e).__name__}"}
+        with _jobs_lock:
+            _jobs[jid] = res
+    threading.Thread(target=work, daemon=True).start()
+    return {"job": jid}
+
+
+@app.post("/api/design/start", status_code=202)
+def design_start(req: DesignReq, request: Request):
+    return start_job(do_design, req, visitor_ip(request))
+
+
+@app.post("/api/change/start", status_code=202)
+def change_start(req: ChangeReq, request: Request):
+    return start_job(do_change, req, visitor_ip(request))
+
+
+@app.get("/api/job/{jid}")
+def job(jid: str):
+    with _jobs_lock:
+        j = _jobs.get(jid)
+    if not j:
+        raise HTTPException(404, "That request expired. Please try again.")
+    if j["state"] == "error":
+        raise HTTPException(j["status"], j["detail"])
+    return j
 
 
 def from_org(key: str) -> dict | None:
