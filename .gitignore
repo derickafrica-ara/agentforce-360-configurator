@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.env
+.jack/
+*.pyc
+.sf/
+.sfdx/
+node_modules/
+
+# retrieved by sf agent publish; not source
+force-app/main/default/aiAgentDefinitionVersions/
+force-app/main/default/aiAgents/
+.sfdx/
+.studio/
+docs/img/*.png
