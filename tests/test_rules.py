@@ -88,3 +88,24 @@ def test_schema_is_strict():
     s = catalog.schema()
     assert s["additionalProperties"] is False
     assert s["properties"]["components"]["items"]["properties"]["id"]["enum"] == catalog.ids()
+
+
+def test_thin_claude_blueprint_is_filled_from_rules():
+    from configurator import blueprint as bpmod
+    thin = {"headline": "", "summary": "An inbound engine.", "reply": "Done.",
+            "components": [{"id": "agentforce_sales", "why": "w", "tag": "Fact", "phase": 1}],
+            "riskiest_assumption": {"text": "t", "why": "w", "test": "x", "pass_criterion": "90%"},
+            "phases": [], "outcomes": [{"metric": "Leads", "target": "", "tag": "Assumption"}],
+            "trust_controls": [], "open_questions": []}
+    sp = catalog.load()["examples"]["sp_global"]["answers"]
+    bp = bpmod.finish(thin, sp)
+    assert len(bp["components"]) >= 8 and bp["headline"] and bp["phases"]
+    assert all(o["target"] for o in bp["outcomes"])
+    assert bp["summary"] == "An inbound engine." and bp["riskiest_assumption"]["text"] == "t"
+    assert "components" in bp["repaired"]
+
+
+def test_full_blueprint_is_not_repaired():
+    from configurator import blueprint as bpmod
+    sp = catalog.load()["examples"]["sp_global"]["answers"]
+    assert "repaired" not in bpmod.finish(rules.blueprint(sp), sp)

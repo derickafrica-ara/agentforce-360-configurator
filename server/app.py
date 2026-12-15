@@ -132,6 +132,9 @@ def run(s: dict, mode_pref: str | None, allowed: bool, change: str = "") -> dict
                 else:
                     raw = rules.blueprint(answers)
             bp = bpmod.finish(raw, answers)
+            if bp.get("repaired") and mode != "offline":
+                log.warning("%s returned a thin blueprint (%d parts from Claude); filled from rules: %s",
+                            mode, len(raw.get("components") or []), ", ".join(bp["repaired"]))
             if said:
                 log.info("%s agent said: %s", mode, said.strip()[:300])  # audit only; the page shows Claude's reply
             s["version"] = s.get("version", 0) + 1

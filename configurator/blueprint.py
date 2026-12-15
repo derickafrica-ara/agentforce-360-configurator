@@ -85,8 +85,44 @@ def enrich(bp: dict, answers: dict) -> dict:
     return bp
 
 
+MIN_PARTS = 8
+
+
+def repair(bp: dict, answers: dict) -> dict:
+    """Claude sometimes returns a thin design (a few parts, an empty headline or targets), though
+    the JSON is valid. Fill only the gaps from the crew's rules, so the page always draws a whole
+    blueprint; Claude's own parts, text and tags are kept. bp["repaired"] lists what was filled."""
+    base, fixed = rules.blueprint(answers), []
+    have = {c["id"] for c in bp["components"]}
+    if len(have) < MIN_PARTS:
+        cat = catalog.components()
+        for i, ph in rules.pick(answers).items():
+            if i not in have and len(bp["components"]) < 24:
+                bp["components"].append({"id": i, "why": rules.why(i, answers), "tag": cat[i]["tag"], "phase": ph})
+                have.add(i)
+        fixed.append("components")
+    for k in ("headline", "analogy", "summary", "reply"):
+        if not bp.get(k):
+            bp[k] = _text(base.get(k), 600)
+            fixed.append(k)
+    if not bp["phases"] or not all(p.get("name") and p.get("scope") for p in bp["phases"]):
+        bp["phases"] = [{k: _text(p.get(k), 240) for k in ("name", "duration", "scope")} for p in base["phases"]]
+        fixed.append("phases")
+    if not bp["outcomes"] or not all(o.get("metric") and o.get("target") for o in bp["outcomes"]):
+        bp["outcomes"] = [{"metric": _text(o.get("metric"), 160), "target": _text(o.get("target"), 160),
+                           "tag": "Assumption"} for o in base.get("outcomes") or []][:4]
+        fixed.append("outcomes")
+    for k in ("trust_controls", "open_questions"):
+        if not bp[k]:
+            bp[k] = base.get(k) or []
+            fixed.append(k)
+    if fixed:
+        bp["repaired"] = fixed
+    return bp
+
+
 def finish(bp: dict, answers: dict) -> dict:
-    return enrich(clean(bp, answers), answers)
+    return enrich(repair(clean(bp, answers), answers), answers)
 
 
 def preview(answers: dict) -> dict:
