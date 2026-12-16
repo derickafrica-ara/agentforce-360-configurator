@@ -1,6 +1,6 @@
 from configurator import blueprint, catalog, design, rules
 
-SP = catalog.load()["examples"]["sp_global"]["answers"]
+SP = catalog.load()["examples"]["prebuilt"]["answers"]
 
 
 def test_catalog_is_consistent():
@@ -97,7 +97,7 @@ def test_thin_claude_blueprint_is_filled_from_rules():
             "riskiest_assumption": {"text": "t", "why": "w", "test": "x", "pass_criterion": "90%"},
             "phases": [], "outcomes": [{"metric": "Leads", "target": "", "tag": "Assumption"}],
             "trust_controls": [], "open_questions": []}
-    sp = catalog.load()["examples"]["sp_global"]["answers"]
+    sp = catalog.load()["examples"]["prebuilt"]["answers"]
     bp = bpmod.finish(thin, sp)
     assert len(bp["components"]) >= 8 and bp["headline"] and bp["phases"]
     assert all(o["target"] for o in bp["outcomes"])
@@ -107,5 +107,5 @@ def test_thin_claude_blueprint_is_filled_from_rules():
 
 def test_full_blueprint_is_not_repaired():
     from configurator import blueprint as bpmod
-    sp = catalog.load()["examples"]["sp_global"]["answers"]
+    sp = catalog.load()["examples"]["prebuilt"]["answers"]
     assert "repaired" not in bpmod.finish(rules.blueprint(sp), sp)

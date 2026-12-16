@@ -285,7 +285,7 @@
       <p class="lead">Jack's crew interviews you about outcomes, channels, data, trust and models. An Agentforce agent then has Claude design a suggested architecture, with a phased plan, the riskiest assumption to test first, and every claim tagged Fact, Assumption or Synthetic.</p>
       <div class="cta">
         <button class="go" id="go"><img src="/static/img/jack/face-smile.webp" alt="">Start the interview</button>
-        <button class="go ghost" id="example">Try the S&amp;P Global example</button>
+        <button class="go ghost" id="example">Try a pre-built example</button>
       </div>
       <div class="steps3">
         <div><b><i>1</i>Answer</b>Nine quick questions, about two minutes.</div>
@@ -702,7 +702,7 @@ $("#mode").onclick = () => {
   setMode(avail[(avail.indexOf(mode) + 1) % avail.length]);
 };
 $("#go").onclick = () => start();
-$("#example").onclick = () => start("sp_global");
+$("#example").onclick = () => start("prebuilt");
 $("#reset").onclick = () => start();
 $("#again").onclick = () => start();
 $("#home").onclick = () => { document.body.classList.remove("in-studio"); };
@@ -725,7 +725,7 @@ async function boot() {
       showResult(r.blueprint, "saved");
     } catch (e) { history.replaceState(null, "", "/"); }
   }
-  if (new URLSearchParams(location.search).get("example")) start("sp_global");
+  if (new URLSearchParams(location.search).get("example")) start("prebuilt");
 }
 boot();
 </script>
