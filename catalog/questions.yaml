@@ -107,11 +107,11 @@ questions:
       - {key: phase1, label: Phase 1 live in 6 months}
       - {key: program, label: A 12-month program}
 
-# Pre-filled answers for "Try the S&P Global example". Public facts plus Synthetic details;
-# it matches the panel scenario (4 division orgs, Ratings firewall, Snowflake to confirm).
+# Pre-filled answers for "Try a pre-built example": a fictional, Synthetic company (the site is
+# public, so no real client names). Four division orgs, a firewalled ratings division, Snowflake.
 examples:
-  sp_global:
-    label: S&P Global example
+  prebuilt:
+    label: Pre-built example
     answers:
       outcome: [pipeline, retention]
       industry: financial_services
@@ -122,4 +122,4 @@ examples:
       trust: [regulated, barriers, pii]
       models: claude_gpt
       timeline: phase1
-    note: "Four division websites, each with its own org and Piper agent. Ratings must stay firewalled. Mobility left out (spun off July 2026)."
+    note: "Fictional company: four division websites, each with its own Salesforce org and website SDR agent. The credit ratings division must stay firewalled from the others."

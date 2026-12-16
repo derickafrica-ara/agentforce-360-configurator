@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from configurator import catalog, guard
 from server import app as appmod
 
-SP = catalog.load()["examples"]["sp_global"]["answers"]
+SP = catalog.load()["examples"]["prebuilt"]["answers"]
 
 
 @pytest.fixture(autouse=True)
